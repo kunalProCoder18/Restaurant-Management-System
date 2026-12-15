@@ -1,0 +1,201 @@
+@if (!authenticated()) {
+  <main class="login-shell">
+    <section class="login-art">
+      <div class="login-brand"><span class="brand-mark">P</span><span>PET <b>PUJA</b></span></div>
+      <div class="login-copy">
+        <span class="eyebrow light">A TABLE FOR EVERY MOMENT</span>
+        <h1>Good food.<br><em>Good mood.</em></h1>
+        <p>Every great service starts with a little care. Welcome back to your restaurant.</p>
+      </div>
+      <div class="login-art-footer"><span>EST. 2018</span><span>MADE WITH ♥ IN INDIA</span></div>
+    </section>
+    <section class="login-panel">
+      <div class="login-form-wrap">
+        <span class="eyebrow">YOUR RESTAURANT, AT A GLANCE</span>
+        <h2>Welcome back</h2>
+        <p class="muted">Sign in to continue to your dashboard.</p>
+        <form [formGroup]="loginForm" (ngSubmit)="login()" class="stack-form">
+          <label>Email address<input type="email" formControlName="email" autocomplete="username" placeholder="you@petpuja.in"></label>
+          @if (loginForm.controls.email.invalid && loginForm.controls.email.touched) { <small class="field-error">Enter a valid email address.</small> }
+          <label>Password<input type="password" formControlName="password" autocomplete="current-password" placeholder="Enter your password"></label>
+          @if (loginForm.controls.password.invalid && loginForm.controls.password.touched) { <small class="field-error">Password is required.</small> }
+          @if (loginError()) { <p class="form-error" role="alert">{{ loginError() }}</p> }
+          <label class="remember-row"><input type="checkbox" formControlName="remember"> <span>Remember me</span></label>
+          <button class="button button-primary button-wide" type="submit">Sign in <span>→</span></button>
+        </form>
+        <div class="demo-hint"><span class="tiny-icon">✦</span><span>Demo access: <b>manager&#64;petpuja.in</b> / <b>petpuja</b></span></div>
+      </div>
+    </section>
+  </main>
+} @else {
+  <div class="app-shell">
+    <app-sidebar
+      [items]="navItems"
+      [activeSection]="activeSection()"
+      [pendingOrders]="pendingOrders()"
+      [mobileOpen]="mobileNavOpen()"
+      (selected)="navigate($event)"
+      (close)="mobileNavOpen.set(false)"
+    />
+
+    <main class="main-panel">
+      <app-navbar
+        [activeSection]="activeSection()"
+        [query]="query()"
+        (menu)="mobileNavOpen.set(true)"
+        (search)="query.set($event)"
+        (orders)="navigate('orders')"
+      />
+
+      <div class="page-content">
+        @switch (activeSection()) {
+          @case ('dashboard') {
+            <section class="page-heading heading-row">
+              <div><span class="eyebrow">{{ today | date:'EEEE, d MMMM yyyy' }}</span><h1>Good morning, Priya <span class="wave">✦</span></h1><p>Here’s what’s happening at your restaurant today.</p></div>
+              <button class="button button-primary" (click)="openCreate('order')"><span class="button-plus">＋</span> New order</button>
+            </section>
+            <section class="stats-grid">
+              <article class="stat-card stat-highlight"><div class="stat-top"><span class="stat-label">Total revenue</span><span class="stat-icon">₹</span></div><strong>{{ money(revenue()) }}</strong><div class="stat-foot"><span class="trend-up">↗ 12.8%</span><span>vs. last month</span></div><div class="stat-orbit"></div></article>
+              <article class="stat-card"><div class="stat-top"><span class="stat-label">Total orders</span><span class="stat-icon orange-icon">↗</span></div><strong>{{ orders().length | number }}</strong><div class="stat-foot"><span class="trend-up">↗ 8.2%</span><span>vs. last month</span></div></article>
+              <article class="stat-card"><div class="stat-top"><span class="stat-label">Customers</span><span class="stat-icon yellow-icon">♙</span></div><strong>{{ customers().length | number }}</strong><div class="stat-foot"><span class="trend-up">↗ 4.6%</span><span>vs. last month</span></div></article>
+              <article class="stat-card"><div class="stat-top"><span class="stat-label">Menu items</span><span class="stat-icon green-icon">▤</span></div><strong>{{ menu().length | number }}</strong><div class="stat-foot"><span class="stat-neutral">{{ availableMenuItems() }} available</span><span>on the menu</span></div></article>
+            </section>
+
+            <section class="dashboard-grid">
+              <article class="surface chart-card">
+                <div class="card-heading"><div><h2>Sales overview</h2><p>Monthly revenue over the last six months</p></div><button class="select-button" (click)="navigate('reports')">Last 6 months <span>⌄</span></button></div>
+                <div class="chart-summary"><strong>{{ money(monthlySales()) }}</strong><span class="trend-up">↗ 8.4%</span><small>This month</small></div>
+                <div class="chart-container"><canvas #revenueChart aria-label="Revenue chart for the last seven days"></canvas></div>
+              </article>
+              <article class="surface popular-card">
+                <div class="card-heading"><div><h2>Popular items</h2><p>What your guests love</p></div><button class="text-button" (click)="navigate('menu')">View menu <span>→</span></button></div>
+                <div class="popular-list">
+                  @for (popular of popularItems(); track popular[0]; let i = $index) {
+                    <div class="popular-row"><span class="popular-rank">0{{ i + 1 }}</span><span class="food-dot food-{{ i }}">✦</span><div class="popular-name"><b>{{ popular[0] }}</b><small>{{ popular[1] }} orders</small></div><span class="popular-percent">{{ popularPercent(popular[1]) }}%</span></div>
+                  } @empty { <div class="empty-mini">Add orders to see your most popular items.</div> }
+                </div>
+                <div class="popular-note"><span>✦</span> Your guests are loving the menu!</div>
+              </article>
+            </section>
+
+            <section class="quick-stats-grid">
+              <button class="quick-stat" (click)="navigate('orders')"><span class="quick-icon quick-orange">◷</span><span><small>Pending orders</small><b>{{ pendingOrders() }} <i>need attention</i></b></span><span class="quick-arrow">↗</span></button>
+              <button class="quick-stat" (click)="navigate('orders')"><span class="quick-icon quick-green">✓</span><span><small>Completed orders</small><b>{{ completedOrders() }} <i>so far today</i></b></span><span class="quick-arrow">↗</span></button>
+              <button class="quick-stat" (click)="navigate('tables')"><span class="quick-icon quick-yellow">▦</span><span><small>Tables occupied</small><b>{{ occupiedTables() }} / {{ tables().length }} <i>tables</i></b></span><span class="quick-arrow">↗</span></button>
+            </section>
+
+            <section class="surface recent-card">
+              <div class="card-heading"><div><h2>Recent orders</h2><p>Your latest guest orders at a glance</p></div><button class="text-button" (click)="navigate('orders')">View all orders <span>→</span></button></div>
+              <div class="table-wrap"><table><thead><tr><th>ORDER ID</th><th>CUSTOMER</th><th>ITEM</th><th>TABLE</th><th>AMOUNT</th><th>STATUS</th></tr></thead><tbody>
+                @for (order of orders().slice(0, 5); track order.id) {
+                  <tr><td class="order-id">#{{ order.id }}</td><td><span class="customer-cell"><span class="mini-avatar">{{ order.customer.slice(0, 1) }}</span>{{ order.customer }}</span></td><td>{{ order.item }} <span class="muted">×{{ order.quantity }}</span></td><td>{{ order.table }}</td><td class="amount-cell">{{ money(order.total) }}</td><td><span class="status-pill" [ngClass]="statusClass(order.status)"><i></i>{{ order.status }}</span></td></tr>
+                }
+              </tbody></table></div>
+            </section>
+          }
+          @case ('menu') {
+            <section class="page-heading heading-row"><div><span class="eyebrow">FRESH FROM THE KITCHEN</span><h1>Your menu</h1><p>Curate the dishes your guests come back for.</p></div><button class="button button-primary" (click)="openCreate('menu')"><span class="button-plus">＋</span> Add menu item</button></section>
+            <div class="toolbar-row"><div class="filter-chips"><button class="filter-chip" [class.selected]="!query()" (click)="query.set('')">All items <span>{{ menu().length }}</span></button>@for (category of categories; track category) { <button class="filter-chip" [class.selected]="query() === category" (click)="query.set(query() === category ? '' : category)">{{ category }}</button> }</div><span class="result-count">{{ visibleMenu().length }} items</span></div>
+            <section class="menu-grid">
+              @for (item of visibleMenu(); track item.id) {
+                <article class="menu-card surface"><div class="menu-image" [class.art-starters]="item.category === 'Starters'" [class.art-main]="item.category === 'Main Course'" [class.art-thali]="item.category === 'Indian Thali'" [class.art-chinese]="item.category === 'Chinese'" [class.art-fastfood]="item.category === 'Fast Food'" [class.art-beverage]="item.category === 'Beverages'" [class.art-dessert]="item.category === 'Desserts'" [style.background-image]="item.image ? 'url(' + item.image + ')' : null"><span class="menu-art-emoji" aria-hidden="true">{{ menuEmoji(item.category) }}</span><span class="availability" [class.unavailable]="!item.available"><i></i>{{ item.available ? 'Available' : 'Sold out' }}</span><div class="menu-actions"><button title="Edit item" aria-label="Edit item" (click)="openEdit('menu', item.id)">✎</button><button title="Delete item" aria-label="Delete item" (click)="deleteRecord('menu', item.id)">⌫</button></div></div><div class="menu-info"><div class="menu-meta"><span>{{ item.category }}</span><span class="menu-price">{{ money(item.price) }}</span></div><h3>{{ item.name }}</h3><p>{{ item.description || 'Made fresh with love, every single time.' }}</p><button class="availability-toggle" (click)="toggleMenuAvailability(item)">{{ item.available ? 'Mark unavailable' : 'Mark available' }} <span>→</span></button></div></article>
+              } @empty { <div class="empty-state surface"><span>✦</span><h3>No dishes found</h3><p>Try another search or add your first menu item.</p><button class="button button-primary" (click)="openCreate('menu')">Add a dish</button></div> }
+            </section>
+          }
+          @case ('orders') {
+            <section class="page-heading heading-row"><div><span class="eyebrow">THE HEART OF YOUR SERVICE</span><h1>Orders <span class="heading-count">{{ orders().length }}</span></h1><p>Keep every order moving, from kitchen to table.</p></div><button class="button button-primary" (click)="openCreate('order')"><span class="button-plus">＋</span> New order</button></section>
+            <div class="toolbar-row order-toolbar"><div class="filter-chips">@for (status of ['All', 'Pending', 'Preparing', 'Ready', 'Served', 'Completed', 'Cancelled']; track status) { <button class="filter-chip" [class.selected]="orderFilter() === status" (click)="orderFilter.set(status)">{{ status }} @if (status === 'All') { <span>{{ orders().length }}</span> }</button> }</div><label class="sort-control">Sort by<select [value]="orderSort()" (change)="orderSort.set($any($event.target).value)"><option value="newest">Newest first</option><option value="oldest">Oldest first</option></select></label></div>
+            <section class="surface full-table-card"><div class="table-wrap"><table><thead><tr><th>ORDER</th><th>GUEST</th><th>ORDER DETAILS</th><th>TABLE</th><th>TOTAL</th><th>STATUS</th><th>ACTIONS</th></tr></thead><tbody>
+              @for (order of visibleOrders(); track order.id) {
+                <tr><td><span class="order-id">#{{ order.id }}</span><small class="table-sub">{{ order.createdAt | date:'h:mm a' }}</small></td><td>{{ order.customer }}</td><td>{{ order.item }} <span class="muted">×{{ order.quantity }}</span></td><td>{{ order.table }}</td><td class="amount-cell">{{ money(order.total) }}</td><td><select class="status-select" [ngClass]="statusClass(order.status)" (change)="updateOrderStatus(order, $any($event.target).value)">@for (status of orderStatuses; track status) { <option [value]="status" [selected]="status === order.status">{{ status }}</option> }</select></td><td><div class="row-actions"><button title="Edit order" (click)="openEdit('order', order.id)">✎</button><button title="Cancel order" [disabled]="order.status === 'Cancelled' || order.status === 'Completed'" (click)="cancelOrder(order)">×</button></div></td></tr>
+              } @empty { <tr><td colspan="7" class="empty-table">No orders match your filters.</td></tr> }
+            </tbody></table></div></section>
+          }
+          @case ('tables') {
+            <section class="page-heading heading-row"><div><span class="eyebrow">YOUR DINING ROOM</span><h1>Tables</h1><p>Know what’s open, occupied, and ready for your next guest.</p></div><div class="table-legend"><span><i class="legend-dot available-dot"></i> Available {{ tableCount('Available') }}</span><span><i class="legend-dot occupied-dot"></i> Occupied {{ occupiedTables() }}</span><span><i class="legend-dot reserved-dot"></i> Reserved {{ tableCount('Reserved') }}</span></div></section>
+            <section class="table-grid">@for (table of tables(); track table.id) { <article class="table-card surface" [ngClass]="'table-' + statusClass(table.status)"><div class="table-card-top"><span class="table-symbol">▦</span><div class="table-seat-control"><button aria-label="Reduce table capacity" [disabled]="table.capacity <= 2" (click)="adjustTableCapacity(table, -1)">−</button><span>♙ {{ table.capacity }}</span><button aria-label="Increase table capacity" [disabled]="table.capacity >= 12" (click)="adjustTableCapacity(table, 1)">＋</button></div></div><h3>{{ table.name }}</h3><span class="table-status-label"><i></i>{{ table.status }}</span><button class="table-action" [disabled]="table.status === 'Occupied'" (click)="toggleTable(table)">{{ table.status === 'Available' ? 'Reserve table' : table.status === 'Reserved' ? 'Release reservation' : 'In service' }}</button></article> }</section>
+          }
+          @case ('customers') {
+            <section class="page-heading heading-row"><div><span class="eyebrow">GUESTS ARE EVERYTHING</span><h1>Your customers</h1><p>Get to know the people who make your restaurant special.</p></div><button class="button button-primary" (click)="openCreate('customer')"><span class="button-plus">＋</span> Add customer</button></section>
+            <section class="surface full-table-card"><div class="table-wrap"><table><thead><tr><th>CUSTOMER</th><th>PHONE</th><th>EMAIL</th><th>VISITS</th><th>LAST SEEN</th><th>ACTIONS</th></tr></thead><tbody>
+              @for (customer of visibleCustomers(); track customer.id) { <tr><td><span class="customer-cell"><span class="mini-avatar">{{ customer.name.slice(0, 1) }}</span><span><b>{{ customer.name }}</b><small class="table-sub">{{ customer.id }}</small></span></span></td><td>{{ customer.phone }}</td><td>{{ customer.email || '—' }}</td><td><span class="visit-badge">✦ {{ customer.visits }} visits</span></td><td>{{ lastOrderDate(customer.name) | date:'d MMM yyyy' }}</td><td><div class="row-actions"><button title="View customer history" (click)="viewCustomerHistory(customer)">↻</button><button title="Edit customer" (click)="openEdit('customer', customer.id)">✎</button><button title="Delete customer" (click)="deleteRecord('customer', customer.id)">⌫</button></div></td></tr> }
+              @empty { <tr><td colspan="6" class="empty-table">No customers found. Add your first guest.</td></tr> }
+            </tbody></table></div></section>
+          }
+          @case ('staff') {
+            <section class="page-heading heading-row"><div><span class="eyebrow">THE PEOPLE BEHIND THE MAGIC</span><h1>Your team</h1><p>A happy team makes every guest feel at home.</p></div><button class="button button-primary" (click)="openCreate('staff')"><span class="button-plus">＋</span> Add team member</button></section>
+            <section class="staff-grid">@for (member of visibleStaff(); track member.id) { <article class="staff-card surface"><div class="staff-card-actions"><button title="Edit team member" (click)="openEdit('staff', member.id)">✎</button><button title="Remove team member" (click)="deleteRecord('staff', member.id)">⌫</button></div><div class="staff-avatar">{{ staffInitials(member.name) }}</div><h3>{{ member.name }}</h3><span class="staff-role">{{ member.role }}</span><div class="staff-details"><span>☎ {{ member.phone }}</span><span>◷ {{ member.shift }}</span></div><button class="staff-availability" [class.off-duty]="!member.available" (click)="toggleStaffAvailability(member)"><i></i>{{ member.available ? 'On duty' : 'Off duty' }} <span>Change</span></button></article> }</section>
+          }
+          @case ('billing') {
+            <section class="page-heading"><span class="eyebrow">A LITTLE THANK-YOU, WRAPPED UP</span><h1>Billing & payments</h1><p>Make checkout smooth, simple, and a little more special.</p></section>
+            <section class="billing-layout"><article class="surface bill-builder"><div class="card-heading"><div><h2>Create a bill</h2><p>Select an order to calculate its invoice.</p></div><span class="bill-icon">▧</span></div>
+              <label class="form-label">Select order<select [value]="selectedBillId()" (change)="setBill($any($event.target).value)"><option value="">Choose an order...</option>@for (order of orders(); track order.id) { @if (order.status !== 'Cancelled') { <option [value]="order.id">#{{ order.id }} · {{ order.customer }} · {{ money(order.total) }}</option> } }</select></label>
+              @if (selectedBill(); as bill) {
+                <div class="bill-customer"><div class="mini-avatar">{{ bill.customer.slice(0, 1) }}</div><div><b>{{ bill.customer }}</b><small>{{ bill.table }} · Order #{{ bill.id }}</small></div></div>
+                <div class="bill-line bill-table-head"><span>ITEM</span><span>QTY</span><span>AMOUNT</span></div><div class="bill-line"><span>{{ bill.item }}</span><span>{{ bill.quantity }}</span><b>{{ money(bill.total) }}</b></div>
+                <label class="form-label discount-field">Discount (₹)<input type="number" min="0" [max]="billSubtotal()" [value]="discount()" (input)="setDiscount($any($event.target).value)" placeholder="0"></label>
+                <div class="bill-totals"><div><span>Subtotal</span><b>{{ money(billSubtotal()) }}</b></div><div><span>Discount</span><b>− {{ money(billDiscountAmount()) }}</b></div><div><span>GST (5%)</span><b>{{ money(billTax()) }}</b></div><div class="grand-total"><span>Total due</span><b>{{ money(billTotal()) }}</b></div></div>
+                <div class="payment-label">PAYMENT METHOD</div><div class="payment-options">@for (method of ['UPI', 'Card', 'Cash']; track method) { <button [class.payment-selected]="paymentMethod() === method" (click)="paymentMethod.set($any(method))"><span>{{ method === 'UPI' ? '⌁' : method === 'Card' ? '▣' : '₹' }}</span>{{ method }}</button> }</div>
+                <div class="bill-actions"><button class="button button-outline" (click)="printInvoice()">Print invoice</button><button class="button button-primary" (click)="completePayment()">Record payment <span>→</span></button></div>
+              } @else { <div class="bill-empty"><span>▧</span><b>Your invoice will appear here</b><small>Select an order above to get started.</small></div> }
+            </article>
+              <aside class="billing-aside"><div class="surface billing-tip"><span class="tip-icon">✦</span><span class="eyebrow">A FRIENDLY REMINDER</span><h3>Every detail matters.</h3><p>Your bill automatically includes 5% GST. Add a discount to make someone’s day.</p></div><div class="payment-summary surface"><h3>Payments today</h3><strong>{{ money(completedPaymentsToday()) }}</strong><span class="trend-up">● Payments recorded</span><div class="payment-summary-foot"><span>Completed bills</span><b>{{ completedPaymentsCount() }}</b></div></div></aside>
+            </section>
+          }
+          @case ('reports') {
+            <section class="page-heading heading-row"><div><span class="eyebrow">THE BIGGER PICTURE</span><h1>Reports & insights</h1><p>Good decisions start with understanding your numbers.</p></div><button class="button button-outline" (click)="printReport()">Print report <span>↗</span></button></section>
+            <div class="report-period"><span>Sales period</span>@for (period of ['Daily', 'Weekly', 'Monthly']; track period) { <button class="filter-chip" [class.selected]="reportPeriod() === period" (click)="reportPeriod.set($any(period))">{{ period }}</button> }</div>
+            <section class="report-kpis"><article class="surface report-kpi"><small>{{ reportPeriod() }} sales</small><b>{{ money(reportRevenue()) }}</b><span>Non-cancelled orders in this period</span></article><article class="surface report-kpi"><small>Average order value</small><b>{{ money(averageOrderValue()) }}</b><span>Per guest order</span></article><article class="surface report-kpi"><small>Fulfilment rate</small><b>{{ fulfillmentRate() | number:'1.0-0' }}%</b><span>Orders completed</span></article><article class="surface report-kpi"><small>Returning guests</small><b>{{ returningCustomers() }}</b><span>More than one visit</span></article></section>
+            <section class="reports-grid"><article class="surface report-panel"><div class="card-heading"><div><h2>Order status</h2><p>Current distribution</p></div></div>@for (status of orderStatuses; track status) { <div class="report-bar-row"><span>{{ status }}</span><div class="report-track"><i [style.width.%]="statusPercent(status)"></i></div><b>{{ completedForStatus(status) }}</b></div> }</article><article class="surface report-panel"><div class="card-heading"><div><h2>Best sellers</h2><p>By units ordered</p></div></div>@for (item of popularItems(); track item[0]; let i = $index) { <div class="report-best-row"><span class="best-number">0{{ i + 1 }}</span><span>{{ item[0] }}</span><b>{{ item[1] }} units</b></div> } @empty { <p class="muted">No order data yet.</p> }</article></section>
+          }
+          @case ('settings') {
+            <section class="page-heading"><span class="eyebrow">MAKE IT YOURS</span><h1>Settings</h1><p>Your restaurant details and workspace preferences.</p></section>
+            <section class="settings-grid"><article class="surface settings-card"><span class="settings-icon">⌂</span><h2>Restaurant profile</h2><p>Manage the details guests and your team see.</p><div class="settings-detail"><span>Restaurant name</span><b>Pet Puja</b></div><div class="settings-detail"><span>Contact email</span><b>hello&#64;petpuja.in</b></div><div class="settings-detail"><span>Currency</span><b>Indian Rupee (₹)</b></div><div class="settings-detail"><span>Tax rate</span><b>GST · 5%</b></div><button class="button button-outline" (click)="showToast('Restaurant profile settings are up to date.')">Profile is up to date ✓</button></article><article class="surface settings-card"><span class="settings-icon settings-icon-gold">◈</span><h2>Workspace & data</h2><p>Your work is saved automatically on this device.</p><div class="settings-detail"><span>Menu items</span><b>{{ menu().length }} saved</b></div><div class="settings-detail"><span>Orders</span><b>{{ orders().length }} saved</b></div><div class="settings-detail"><span>Team members</span><b>{{ staff().length }} saved</b></div><div class="settings-detail"><span>Storage</span><b>Local device</b></div><button class="button button-outline" (click)="showToast('Your restaurant data is safely saved on this device.')">Check data status <span>→</span></button></article></section>
+          }
+        }
+      </div>
+    </main>
+  </div>
+}
+
+@if (modalKind(); as kind) {
+  <div class="modal-backdrop" (click)="closeModal()">
+    <section class="modal-card" role="dialog" aria-modal="true" [attr.aria-label]="(editingId() ? 'Edit ' : 'Add ') + kind" (click)="$event.stopPropagation()">
+      <div class="modal-heading"><div><span class="eyebrow">{{ editingId() ? 'A FEW LITTLE CHANGES' : 'LET’S ADD SOMETHING GOOD' }}</span><h2>{{ editingId() ? 'Edit ' : 'Add ' }}{{ kind === 'menu' ? 'menu item' : kind === 'order' ? 'order' : kind === 'customer' ? 'customer' : 'team member' }}</h2></div><button class="modal-close" aria-label="Close" (click)="closeModal()">×</button></div>
+      <form [formGroup]="form" (ngSubmit)="saveRecord()" class="modal-form">
+        @if (kind === 'menu') {
+          <label class="form-label">Dish name<input formControlName="name" placeholder="e.g. Paneer Tikka"></label>
+          <div class="form-row"><label class="form-label">Category<select formControlName="category">@for (category of categories; track category) { <option [value]="category">{{ category }}</option> }</select></label><label class="form-label">Price (₹)<input type="number" min="1" formControlName="price" placeholder="280"></label></div>
+          <label class="form-label">Description<textarea formControlName="description" rows="3" placeholder="A short, delicious description"></textarea></label>
+          <label class="form-label">Food image<input type="file" accept="image/*" (change)="onImageSelected($event)"><small>Choose an image from your device (optional).</small></label>
+          <label class="remember-row"><input type="checkbox" formControlName="available"><span>Available to order</span></label>
+        } @else if (kind === 'order') {
+          <label class="form-label">Customer<select formControlName="customer">@for (customer of customers(); track customer.id) { <option [value]="customer.name">{{ customer.name }}</option> }<option value="Walk-in">Walk-in guest</option></select></label>
+          <label class="form-label">Menu item<select formControlName="item">@for (item of availableMenuItemsList(); track item.id) { <option [value]="item.name">{{ item.name }} · {{ money(item.price) }}</option> }</select></label>
+          <div class="form-row"><label class="form-label">Quantity<input type="number" min="1" formControlName="quantity"></label><label class="form-label">Table<select formControlName="table"><option>Takeaway</option>@for (table of orderTables(); track table.id) { <option [value]="table.name">{{ table.name }} · {{ table.status }}</option> }</select></label></div>
+          <p class="form-hint">The order total is calculated from your menu price.</p>
+        } @else if (kind === 'customer') {
+          <label class="form-label">Full name<input formControlName="name" placeholder="Guest name"></label>
+          <div class="form-row"><label class="form-label">Phone number<input formControlName="phone" placeholder="+91 98765 43210"></label><label class="form-label">Email address<input type="email" formControlName="email" placeholder="guest@example.com"></label></div>
+          <label class="form-label">Previous visits<input type="number" min="0" formControlName="visits"></label>
+        } @else {
+          <label class="form-label">Full name<input formControlName="name" placeholder="Team member name"></label>
+          <div class="form-row"><label class="form-label">Role<select formControlName="role"><option>Restaurant Manager</option><option>Head Chef</option><option>Chef</option><option>Server</option><option>Cashier</option><option>Host</option></select></label><label class="form-label">Phone number<input formControlName="phone" placeholder="+91 98765 43210"></label></div>
+          <label class="form-label">Shift<input formControlName="shift" placeholder="09:00 – 17:00"></label><label class="remember-row"><input type="checkbox" formControlName="available"><span>Currently on duty</span></label>
+        }
+        @if (form.invalid && form.touched) { <p class="form-error">Please complete the required fields with valid values.</p> }
+        <div class="modal-footer"><button type="button" class="button button-outline" (click)="closeModal()">Cancel</button><button type="submit" class="button button-primary">{{ editingId() ? 'Save changes' : 'Add ' + kind }} <span>→</span></button></div>
+      </form>
+    </section>
+  </div>
+}
+@if (historyCustomer(); as guest) {
+  <div class="modal-backdrop" (click)="closeCustomerHistory()">
+    <section class="modal-card history-modal" role="dialog" aria-modal="true" [attr.aria-label]="guest.name + ' order history'" (click)="$event.stopPropagation()">
+      <div class="modal-heading"><div><span class="eyebrow">A FAMILIAR FACE</span><h2>{{ guest.name }}’s visits</h2></div><button class="modal-close" aria-label="Close" (click)="closeCustomerHistory()">×</button></div>
+      <div class="history-summary"><div class="mini-avatar">{{ guest.name.slice(0, 1) }}</div><div><b>{{ guest.visits }} recorded visits</b><small>{{ guest.phone }} · {{ guest.email || 'No email on file' }}</small></div><strong>{{ money(customerSpend(guest.name)) }}</strong></div>
+      <div class="history-list">@for (order of customerOrders(guest.name); track order.id) { <div class="history-row"><div><b>{{ order.item }} <span>×{{ order.quantity }}</span></b><small>#{{ order.id }} · {{ order.table }} · {{ order.createdAt | date:'d MMM yyyy, h:mm a' }}</small></div><div><strong>{{ money(order.total) }}</strong><span class="status-pill" [ngClass]="statusClass(order.status)"><i></i>{{ order.status }}</span></div></div> } @empty { <p class="empty-table">No order history recorded yet.</p> }</div>
+    </section>
+  </div>
+}
+@if (toast()) { <div class="toast-message"><span>✓</span>{{ toast() }}</div> }
